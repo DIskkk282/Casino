@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>LUDOMAN'S CASINO | Фейк казино слоты</title>
+    <!-- Canvas Confetti для крутых анимаций выигрыша -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03050b);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Orbitron', 'Monaco', monospace;
+            padding: 20px;
+        }
+
+        /* ГЛАВНЫЙ КОНТЕЙНЕР КАЗИНО */
+        .casino-container {
+            max-width: 700px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            border-radius: 70px 70px 60px 60px;
+            box-shadow: 0 30px 40px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.1), 0 0 15px rgba(255, 215, 0, 0.3);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            padding: 25px 20px 35px;
+            transition: all 0.2s;
+        }
+
+        /* ЛУДОМАНСКИЙ НЕОН */
+        .casino-title {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 5px;
+            background: linear-gradient(135deg, #FFD966, #FFB347, #FF4500);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 8px rgba(255, 70, 0, 0.7);
+            margin-bottom: 15px;
+            word-break: keep-all;
+            font-family: 'Orbitron', monospace;
+        }
+        .casino-sub {
+            text-align: center;
+            color: #FFD966;
+            font-size: 0.7rem;
+            background: #1e1a2f80;
+            display: inline-block;
+            width: auto;
+            margin: 0 auto 20px;
+            padding: 5px 20px;
+            border-radius: 100px;
+            backdrop-filter: blur(4px);
+            letter-spacing: 2px;
+        }
+
+        /* ИНФО-БЛОК: БАЛАНС, СТАВКА */
+        .info-panel {
+            background: #03050ccc;
+            border-radius: 50px;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid rgba(255, 200, 80, 0.5);
+            box-shadow: inset 0 0 6px #00000055, 0 8px 12px rgba(0,0,0,0.3);
+        }
+        .balance-box, .bet-box {
+            background: #000000aa;
+            border-radius: 40px;
+            padding: 8px 20px;
+            flex: 1;
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+        .balance-label, .bet-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #FFD966;
+        }
+        .balance-amount {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #F0E68C;
+            text-shadow: 0 0 5px #ffaa33;
+            font-family: monospace;
+        }
+        .bet-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 5px;
+        }
+        .bet-input {
+            background: #2a1f1a;
+            border: 2px solid #ffb347;
+            color: #ffd966;
+            font-size: 1.5rem;
+            width: 110px;
+            text-align: center;
+            border-radius: 30px;
+            font-weight: bold;
+            padding: 5px;
+            font-family: monospace;
+        }
+        .bet-btn {
+            background: #442b18;
+            border: none;
+            color: #FFD966;
+            font-size: 1.3rem;
+            font-weight: bold;
+            width: 42px;
+            height: 42px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.1s linear;
+            box-shadow: 0 2px 6px black;
+        }
+        .bet-btn:active { transform: scale(0.94); background: #7a3f1a;}
+
+        /* СЛОТЫ - 3 БАРАБАНА */
+        .slots-machine {
+            display: flex;
+            justify-content: space-evenly;
+            gap: 15px;
+            margin: 20px 0 30px;
+            perspective: 800px;
+        }
+        .reel {
+            background: radial-gradient(circle at 30% 20%, #211c1a, #0a0604);
+            width: 110px;
+            height: 140px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            box-shadow: inset 0 0 0 3px #f3c26b, 0 12px 25px black, 0 0 0 4px #a1662f;
+            transition: all 0.2s ease;
+            background-blend-mode: overlay;
+            transform-style: preserve-3d;
+        }
+        /* Анимация при выигрыше (вспышка + прыжок) */
+        .win-glow .reel {
+            animation: reelWinPulse 0.4s cubic-bezier(0.2, 1.2, 0.8, 1) 3;
+            box-shadow: 0 0 0 5px gold, 0 0 30px 8px #ffdf80, inset 0 0 0 3px #ffffaa;
+        }
+        @keyframes reelWinPulse {
+            0% { transform: scale(1); text-shadow: 0 0 0 gold; box-shadow: inset 0 0 0 3px #f3c26b; }
+            50% { transform: scale(1.08); text-shadow: 0 0 20px gold; box-shadow: inset 0 0 0 6px #ffd966, 0 0 25px gold; }
+            100% { transform: scale(1); text-shadow: 0 0 0; }
+        }
+
+        /* КНОПКА SPIN (ГЛАВНАЯ) */
+        .spin-area {
+            text-align: center;
+            margin: 10px 0 20px;
+        }
+        .spin-btn {
+            background: radial-gradient(circle at 30% 10%, #ffb347, #c45a0c);
+            border: none;
+            width: 85%;
+            max-width: 280px;
+            padding: 18px 0;
+            font-size: 2rem;
+            font-weight: bold;
+            font-family: 'Orbitron', monospace;
+            letter-spacing: 6px;
+            color: #fee3b0;
+            text-shadow: 0 2px 0 #8b3c00;
+            border-radius: 70px;
+            cursor: pointer;
+            transition: 0.08s linear;
+            box-shadow: 0 10px 0 #6b2e00, 0 3px 20px rgba(255, 100, 0, 0.6);
+        }
+        .spin-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 5px 0 #6b2e00;
+        }
+        .spin-btn:disabled {
+            opacity: 0.6;
+            transform: translateY(0);
+            cursor: not-allowed;
+            filter: grayscale(0.2);
+        }
+
+        /* РЕЗУЛЬТАТ И СТАТУС */
+        .result-area {
+            background: #00000099;
+            border-radius: 40px;
+            padding: 12px 16px;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ffdfaa;
+            border-left: 4px solid #ffb347;
+            border-right: 4px solid #ffb347;
+            backdrop-filter: blur(8px);
+        }
+        .win-msg {
+            color: #ffd966;
+            text-shadow: 0 0 5px #ffaa33;
+            animation: textGlow 0.8s ease;
+        }
+        .lose-msg {
+            color: #d9534f;
+        }
+        @keyframes textGlow {
+            0% { text-shadow: 0 0 0px white; opacity: 0.4;}
+            100% { text-shadow: 0 0 12px #ffcc44; opacity: 1;}
+        }
+
+        /* кнопка ресет и мелкие */
+        .reset-btn {
+            background: #3a2a28;
+            color: #ffc285;
+            border: none;
+            border-radius: 50px;
+            padding: 8px 18px;
+            font-weight: bold;
+            margin-top: 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.1s;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .reset-btn:active { transform: scale(0.96); background: #5e3e2e;}
+
+        /* вспомогательные */
+        .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;}
+        .glow-text { text-shadow: 0 0 3px currentColor; }
+
+        @media (max-width: 550px) {
+            .reel { width: 80px; height: 110px; font-size: 3.5rem; }
+            .balance-amount { font-size: 1.6rem; }
+            .spin-btn { font-size: 1.5rem; letter-spacing: 3px; padding: 14px; }
+            .casino-title { font-size: 1.5rem; }
+        }
+        button, .bet-input { cursor: pointer; }
+        .bet-input:focus { outline: none; border-color: #ffaa33; box-shadow: 0 0 6px #ffaa66; }
+    </style>
+</head>
+<body>
+<div class="casino-container">
+    <div class="casino-title">🎰 LUDOMAN'S CASINO 🎲</div>
+    <div style="text-align:center"><span class="casino-sub">🔥 HIGH RISK · HIGH WIN 🔥</span></div>
+
+    <!-- Панель баланса и ставки -->
+    <div class="info-panel">
+        <div class="balance-box">
+            <div class="balance-label">💰 БАЛАНС</div>
+            <div class="balance-amount" id="balanceDisplay">1000</div>
+        </div>
+        <div class="bet-box">
+            <div class="bet-label">🎲 СТАВКА</div>
+            <div class="bet-control">
+                <button class="bet-btn" id="betMinus">-</button>
+                <input type="number" id="betAmount" class="bet-input" value="50" step="10" min="10">
+                <button class="bet-btn" id="betPlus">+</button>
+            </div>
+            <div class="flex-between" style="margin-top: 6px; gap: 8px; justify-content: center;">
+                <button class="bet-btn" id="betX2" style="width: auto; padding: 0 15px;">x2</button>
+                <button class="bet-btn" id="betMax" style="width: auto; padding: 0 15px;">MAX</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ИГРОВЫЕ БАРАБАНЫ -->
+    <div class="slots-machine" id="slotsContainer">
+        <div class="reel" id="reel0">🍒</div>
+        <div class="reel" id="reel1">🍒</div>
+        <div class="reel" id="reel2">🍒</div>
+    </div>
+
+    <!-- КНОПКА SPIN -->
+    <div class="spin-area">
+        <button class="spin-btn" id="spinBtn">КРУТИТЬ</button>
+    </div>
+
+    <!-- РЕЗУЛЬТАТ ИГРЫ -->
+    <div class="result-area" id="resultMessage">
+        🎰 СДЕЛАЙ СТАВКУ И ЖМИ SPIN 🎰
+    </div>
+
+    <button class="reset-btn" id="resetBalanceBtn">⟳ СБРОС БАЛАНСА (1000)</button>
+</div>
+
+<script>
+    // === НАСТРОЙКИ ИГРЫ (СИМВОЛЫ, МНОЖИТЕЛИ) ===
+    const SYMBOLS = ['🍒', '🔔', '💎', '7️⃣'];  // вишня, колокольчик, бриллиант, семерка
+    const MULTIPLIERS = {
+        '🍒': 2,    // x2
+        '🔔': 3,    // x3
+        '💎': 5,    // x5
+        '7️⃣': 10    // x10
+    };
+    
+    // Игровые переменные
+    let balance = 1000;         // начальный баланс
+    let currentBet = 50;        // текущая ставка
+    let isSpinning = false;      // блокировка во время анимации
+    let spinInterval = null;     // интервал прокрутки барабанов
+    let animationFrames = 0;      
+    const SPIN_ITERATIONS = 12;   // количество "промежуточных" смен символов
+    let currentIteration = 0;
+    let finalSymbols = ['🍒', '🍒', '🍒'];   // результат, который выпадет в конце
+    
+    // DOM элементы
+    const balanceSpan = document.getElementById('balanceDisplay');
+    const betInput = document.getElementById('betAmount');
+    const reelElements = [document.getElementById('reel0'), document.getElementById('reel1'), document.getElementById('reel2')];
+    const spinBtn = document.getElementById('spinBtn');
+    const resultDiv = document.getElementById('resultMessage');
+    const slotsContainer = document.getElementById('slotsContainer');
+    
+    // Вспомогательные функции UI
+    function updateBalanceUI() {
+        balanceSpan.innerText = Math.floor(balance); // показываем целое число
+        // Динамически ограничиваем max ставки, но только если не спин
+        if (!isSpinning) {
+            let maxBet = Math.max(10, balance);
+            betInput.max = maxBet;
+            if (currentBet > balance && balance > 0) currentBet = balance;
+            if (currentBet < 10) currentBet = 10;
+            betInput.value = currentBet;
+        }
+    }
+    
+    function updateBetInputValue() {
+        betInput.value = currentBet;
+    }
+    
+    // Установка финальных символов в барабаны
+    function setReelsSymbols(symbolsArray) {
+        for (let i = 0; i < 3; i++) {
+            if (reelElements[i]) reelElements[i].innerText = symbolsArray[i];
+        }
+    }
+    
+    // Генерация случайного символа
+    function getRandomSymbol() {
+        const randIdx = Math.floor(Math.random() * SYMBOLS.length);
+        return SYMBOLS[randIdx];
+    }
+    
+    // Вычисление выигрыша по трём символам и ставке (возвращает сумму выигрыша)
+    function calculateWin(symbols, betAmount) {
+        const [s1, s2, s3] = symbols;
+        if (s1 === s2 && s2 === s3) {
+            const multiplier = MULTIPLIERS[s1];
+            if (multiplier) {
+                return betAmount * multiplier;
+            }
+        }
+        return 0;
+    }
+    
+    // КРУТАЯ АНИМАЦИЯ ВЫИГРЫША (конфетти + свечение слотов)
+    function triggerWinAnimation(winAmount) {
+        // Убираем прошлый класс, форсируем перерисовку
+        slotsContainer.classList.remove('win-glow');
+        void slotsContainer.offsetWidth; // рефлоу
+        slotsContainer.classList.add('win-glow');
+        
+        // Запускаем конфетти (canvas-confetti), несколько залпов
+        canvasConfetti({ particleCount: 120, spread: 70, origin: { y: 0.6 }, startVelocity: 20, colors: ['#ffd966', '#ffaa33', '#ff6a00'] });
+        canvasConfetti({ particleCount: 60, spread: 110, origin: { y: 0.5, x: 0.3 }, startVelocity: 12 });
+        canvasConfetti({ particleCount: 60, spread: 110, origin: { y: 0.5, x: 0.7 }, startVelocity: 12 });
+        setTimeout(() => {
+            canvasConfetti({ particleCount: 200, spread: 45, origin: { y: 0.4 }, startVelocity: 25, decay: 0.9 });
+        }, 150);
+        
+        // Через 800 мс убираем свечение, чтобы не мешать
+        setTimeout(() => {
+            slotsContainer.classList.remove('win-glow');
+        }, 900);
+        
+        // Дополнительно мигаем текстом результата через CSS класс
+        resultDiv.classList.add('win-msg');
+        setTimeout(() => {
+            resultDiv.classList.remove('win-msg');
+        }, 1000);
+    }
+    
+    // Анимация проигрыша (небольшое дрожание)
+    function triggerLoseAnimation() {
+        slotsContainer.style.animation = 'shakeBox 0.2s ease-in-out 0s 2';
+        setTimeout(() => {
+            slotsContainer.style.animation = '';
+        }, 400);
+        const styleShake = document.createElement('style');
+        if (!document.querySelector('#shakeKeyframe')) {
+            styleShake.id = 'shakeKeyframe';
+            styleShake.innerText = `@keyframes shakeBox { 0% { transform: translateX(0px); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } 100% { transform: translateX(0); } }`;
+            document.head.appendChild(styleShake);
+        }
+        slotsContainer.style.animation = 'shakeBox 0.2s ease-in-out 0s 2';
+        setTimeout(() => {
+            slotsContainer.style.animation = '';
+        }, 400);
+        resultDiv.classList.remove('win-msg');
+        resultDiv.classList.add('lose-msg');
+        setTimeout(() => resultDiv.classList.remove('lose-msg'), 1000);
+    }
+    
+    // Остановка вращения с финальным расчётом
+    function finishSpin(finalSymbolsArray, betValue) {
+        if (spinInterval) clearInterval(spinInterval);
+        spinInterval = null;
+        
+        // Отображаем конечный результат
+        setReelsSymbols(finalSymbolsArray);
+        
+        // Расчёт выигрыша
+        const winAmount = calculateWin(finalSymbolsArray, betValue);
+        
+        if (winAmount > 0) {
+            // ВЫИГРЫШ: прибавляем к балансу (ставка уже была списана)
+            balance += winAmount;
+            updateBalanceUI();
+            // Сообщение о выигрыше
+            resultDiv.innerHTML = `✨✨✨ ДЖЕКПОТ! ВЫИГРЫШ: ${winAmount} монет! ✨✨✨<br> Комбинация: ${finalSymbolsArray.join(' ')} ✨`;
+            // Анимации выигрыша
+            triggerWinAnimation(winAmount);
+        } else {
+            // ПРОИГРЫШ (ставка уже списана ранее)
+            resultDiv.innerHTML = `😔 ПРОИГРЫШ! Ставка ${betValue} монет сгорела... Попробуй ещё! 😔<br> Выпало: ${finalSymbolsArray.join(' ')}`;
+            triggerLoseAnimation();
+        }
+        
+        // Разблокируем кнопки
+        isSpinning = false;
+        spinBtn.disabled = false;
+        enableBetControls(true);
+        // Проверка на обнуление баланса
+        if (balance <= 0) {
+            resultDiv.innerHTML += `<span style="color:red;"> ❗ БАЛАНС НУЛЬ! Нажми СБРОС ❗</span>`;
+            spinBtn.disabled = true;
+        }
+        updateBalanceUI();
+    }
+    
+    // Вращение (имитация прокрутки барабанов)
+    function startSpinAnimation(finalSymbolsArray, betValue) {
+        currentIteration = 0;
+        if (spinInterval) clearInterval(spinInterval);
+        
+        spinInterval = setInterval(() => {
+            // Показываем случайные символы на каждом барабане (эффект кручения)
+            for (let i = 0; i < 3; i++) {
+                reelElements[i].innerText = getRandomSymbol();
+            }
+            currentIteration++;
+            
+            // Когда дошли до нужного кол-ва итераций, останавливаем и фиксируем результат
+            if (currentIteration >= SPIN_ITERATIONS) {
+                clearInterval(spinInterval);
+                spinInterval = null;
+                finishSpin(finalSymbolsArray, betValue);
+            }
+        }, 65); // быстрая смена картинок
+    }
+    
+    // Отключение / включение элементов ставки во время игры
+    function enableBetControls(enable) {
+        betInput.disabled = !enable;
+        document.getElementById('betMinus').disabled = !enable;
+        document.getElementById('betPlus').disabled = !enable;
+        document.getElementById('betX2').disabled = !enable;
+        document.getElementById('betMax').disabled = !enable;
+        if (!enable) {
+            betInput.style.opacity = '0.6';
+        } else {
+            betInput.style.opacity = '1';
+        }
+    }
+    
+    // ГЛАВНАЯ ФУНКЦИЯ СПИН (КРУТКА)
+    function performSpin() {
+        if (isSpinning) {
+            resultDiv.innerHTML = "⏳ ПОДОЖДИТЕ, ВРАЩЕНИЕ УЖЕ ИДЁТ! ⏳";
+            return;
+        }
+        // Получаем ставку и проверяем корректность
+        let bet = parseInt(betInput.value);
+        if (isNaN(bet)) bet = 10;
+        if (bet < 10) bet = 10;
+        if (bet > balance) {
+            resultDiv.innerHTML = "❌ НЕДОСТАТОЧНО СРЕДСТВ! Уменьшите ставку или сбросьте баланс. ❌";
+            return;
+        }
+        if (balance <= 0) {
+            resultDiv.innerHTML = "💀 БАЛАНС ОБНУЛЁН! ИСПОЛЬЗУЙТЕ СБРОС 💀";
+            return;
+        }
+        
+        // Сохраняем ставку, списываем её сразу (как в настоящем казино)
+        currentBet = bet;
+        balance -= currentBet;
+        updateBalanceUI();
+        
+        // Генерируем итоговые символы (честный рандом) для этого спина
+        const finalCombo = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+        finalSymbols = finalCombo.slice();
+        
+        // Запускаем блокировку интерфейса
+        isSpinning = true;
+        spinBtn.disabled = true;
+        enableBetControls(false);
+        
+        // Очищаем старые таймеры и запускаем анимацию вращения
+        if (spinInterval) clearInterval(spinInterval);
+        startSpinAnimation(finalSymbols, currentBet);
+        
+        // дополнительно: сразу показываем в результирующей зоне состояние
+        resultDiv.innerHTML = `🎲 КРУТИМ... СТАВКА: ${currentBet} 🎲`;
+    }
+    
+    // Управление ставкой
+    function changeBet(delta) {
+        if (isSpinning) return;
+        let newBet = currentBet + delta;
+        if (newBet < 10) newBet = 10;
+        if (newBet > balance && balance > 0) newBet = balance;
+        if (newBet > 9999) newBet = 9999;
+        currentBet = newBet;
+        betInput.value = currentBet;
+        updateBalanceUI(); // чтобы ограничить max
+    }
+    
+    function setBetToMax() {
+        if (isSpinning) return;
+        if (balance >= 10) {
+            currentBet = balance;
+            betInput.value = currentBet;
+            updateBalanceUI();
+        } else {
+            currentBet = 10;
+            betInput.value = 10;
+        }
+    }
+    
+    function doubleBet() {
+        if (isSpinning) return;
+        let doubled = currentBet * 2;
+        if (doubled > balance && balance > 0) doubled = balance;
+        if (doubled < 10) doubled = 10;
+        currentBet = doubled;
+        betInput.value = currentBet;
+        updateBalanceUI();
+    }
+    
+    // Сброс баланса до 1000
+    function resetBalance() {
+        if (isSpinning) {
+            resultDiv.innerHTML = "⛔ НЕЛЬЗЯ СБРОСИТЬ ВО ВРЕМЯ ВРАЩЕНИЯ! ⛔";
+            return;
+        }
+        balance = 1000;
+        // если текущая ставка больше нового баланса, корректируем
+        if (currentBet > balance) currentBet = balance;
+        if (currentBet < 10) currentBet = 10;
+        updateBalanceUI();
+        betInput.value = currentBet;
+        resultDiv.innerHTML = "🔄 БАЛАНС СБРОШЕН ДО 1000 МОНЕТ! УДАЧИ! 🔄";
+        spinBtn.disabled = false;
+        // убираем блокировку
+        enableBetControls(true);
+        // обновить вид
+        setReelsSymbols([reelElements[0]?.innerText || '🍒', reelElements[1]?.innerText || '🍒', reelElements[2]?.innerText || '🍒']);
+    }
+    
+    // Обработчик ввода ставки вручную
+    function handleManualBetInput() {
+        if (isSpinning) return;
+        let rawVal = parseInt(betInput.value);
+        if (isNaN(rawVal)) rawVal = 10;
+        if (rawVal > balance && balance > 0) rawVal = balance;
+        if (rawVal < 10) rawVal = 10;
+        currentBet = rawVal;
+        betInput.value = currentBet;
+        updateBalanceUI();
+    }
+    
+    // Инициализация UI и слушателей
+    function init() {
+        updateBalanceUI();
+        setReelsSymbols(['🍒', '🍒', '🍒']);
+        betInput.value = currentBet;
+        
+        // Кнопки управления
+        spinBtn.addEventListener('click', performSpin);
+        document.getElementById('betMinus').addEventListener('click', () => changeBet(-10));
+        document.getElementById('betPlus').addEventListener('click', () => changeBet(10));
+        document.getElementById('betX2').addEventListener('click', doubleBet);
+        document.getElementById('betMax').addEventListener('click', setBetToMax);
+        document.getElementById('resetBalanceBtn').addEventListener('click', resetBalance);
+        betInput.addEventListener('change', handleManualBetInput);
+        betInput.addEventListener('input', function(e) {
+            if (isSpinning) return;
+            let v = parseInt(e.target.value);
+            if (isNaN(v)) v = 10;
+            if (v > balance) v = balance;
+            if (v < 10) v = 10;
+            currentBet = v;
+            betInput.value = currentBet;
+        });
+        
+        // Дополнительно: при клике по контейнеру никаких конфликтов
+    }
+    
+    init();
+</script>
+</body>
+</html>
